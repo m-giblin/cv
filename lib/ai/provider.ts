@@ -1,7 +1,14 @@
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createXai } from "@ai-sdk/xai";
-import type { LanguageModel, ToolSet, TranscriptionModel } from "ai";
+import {
+  defaultSettingsMiddleware,
+  wrapLanguageModel,
+  type LanguageModel,
+  type LanguageModelMiddleware,
+  type ToolSet,
+  type TranscriptionModel,
+} from "ai";
 import {
   DEFAULT_AI_MODELS,
   LIVE_TURN_MODELS,
@@ -16,6 +23,39 @@ export type { AiProviderName };
 
 /** A model plus a web search tool locked to SailPoint's public docs (Bosun's live sources). */
 export type DocsSearch = { model: LanguageModel; tools: ToolSet };
+
+/**
+ * Claude 5.5 thinks by default, and the thinking counts against maxOutputTokens: Bosun's 450-token
+ * docs answers came back empty. Native structured output is required because Opus 5.5 rejects the
+ * forced tool choice the SDK otherwise uses for generateObject.
+ */
+const anthropicDefaults = defaultSettingsMiddleware({
+  settings: {
+    providerOptions: {
+      anthropic: { thinking: { type: "disabled" }, structuredOutputMode: "outputFormat" },
+    },
+  },
+});
+
+/**
+ * Anthropic counts the search queries it writes against maxOutputTokens, so Bosun's 450-token cap
+ * cut docs answers off mid-sentence. The system prompt still keeps answers short.
+ */
+const ANTHROPIC_DOCS_SEARCH_MIN_OUTPUT_TOKENS = 1500;
+
+const anthropicDocsSearchRoom: LanguageModelMiddleware = {
+  specificationVersion: "v4",
+  transformParams: async ({ params }) => ({
+    ...params,
+    maxOutputTokens: Math.max(params.maxOutputTokens ?? 0, ANTHROPIC_DOCS_SEARCH_MIN_OUTPUT_TOKENS),
+  }),
+};
+
+/** Claude 5.5 rejects sampling settings with a 400, and several features pass temperature. */
+const anthropicDropSampling: LanguageModelMiddleware = {
+  specificationVersion: "v4",
+  transformParams: async ({ params }) => ({ ...params, temperature: undefined, topP: undefined, topK: undefined }),
+};
 
 function buildFromCredentials(
   provider: AiProviderName,
@@ -50,14 +90,15 @@ function buildFromCredentials(
   }
 
   if (provider === "anthropic") {
-    const client = createAnthropic({ apiKey });
+    const anthropic = createAnthropic({ apiKey });
+    const client = (name: string) => wrapLanguageModel({ model: anthropic(name), middleware: [anthropicDefaults, anthropicDropSampling] });
     // The provider-executed search tool is valid at runtime. Its input schema doesn't satisfy
     // ToolSet's index signature, so the assignment is explicit.
     const docsSearch: DocsSearch = {
-      model: client(modelName),
+      model: wrapLanguageModel({ model: client(modelName), middleware: anthropicDocsSearchRoom }),
       tools: {
-        web_search: client.tools.webSearch_20250305({
-          maxUses: 5,
+        web_search: anthropic.tools.webSearch_20250305({
+          maxUses: 3,
           allowedDomains: [...SAILPOINT_DOC_DOMAINS],
         }),
       } as ToolSet,
