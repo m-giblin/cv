@@ -1,5 +1,5 @@
 import "server-only";
-import { DEFAULT_AI_MODELS, estimateAiCostUsd } from "@/lib/ai/models";
+import { DEFAULT_AI_MODELS, estimateAiCostUsd, parseAiProviderName } from "@/lib/ai/models";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { openApiKey, sealApiKey } from "@/lib/crypto/api-key-storage";
@@ -35,14 +35,22 @@ const FEATURE_LABELS: Record<string, string> = {
   pitch_transcribe: "Pitch transcription",
 };
 
+function envApiKey(provider: AiProviderName): string | null {
+  if (provider === "openai") return process.env.OPENAI_API_KEY ?? null;
+  if (provider === "anthropic") return process.env.ANTHROPIC_API_KEY ?? null;
+  return process.env.XAI_API_KEY ?? process.env.OPENAI_API_KEY ?? null;
+}
+
+function envModel(provider: AiProviderName): string {
+  if (provider === "openai") return process.env.OPENAI_MODEL || DEFAULT_AI_MODELS.openai;
+  if (provider === "anthropic") return process.env.ANTHROPIC_MODEL || DEFAULT_AI_MODELS.anthropic;
+  return process.env.XAI_MODEL || DEFAULT_AI_MODELS.xai;
+}
+
 function envFallback(): PlatformAiSettings {
-  const provider = ((process.env.AI_PROVIDER ?? "xai").toLowerCase() === "openai" ? "openai" : "xai") as AiProviderName;
-  const apiKey =
-    provider === "openai" ? process.env.OPENAI_API_KEY ?? null : process.env.XAI_API_KEY ?? process.env.OPENAI_API_KEY ?? null;
-  const model =
-    provider === "openai"
-      ? process.env.OPENAI_MODEL || DEFAULT_AI_MODELS.openai
-      : process.env.XAI_MODEL || DEFAULT_AI_MODELS.xai;
+  const provider = parseAiProviderName(process.env.AI_PROVIDER);
+  const apiKey = envApiKey(provider);
+  const model = envModel(provider);
 
   return {
     provider,
@@ -74,7 +82,7 @@ export async function loadPlatformAiSettings(tenantId: string = DEFAULT_TENANT_I
     return envFallback();
   }
 
-  const provider = (data.provider === "openai" ? "openai" : "xai") as AiProviderName;
+  const provider = parseAiProviderName(data.provider);
   let dbKey: string | null = null;
 
   try {

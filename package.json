@@ -49,6 +49,7 @@
   },
   "homepage": "https://github.com/m-giblin/cv#readme",
   "dependencies": {
+    "@ai-sdk/anthropic": "4.0.5",
     "@ai-sdk/openai": "^4.0.5",
     "@ai-sdk/xai": "^4.0.4",
     "@hookform/resolvers": "^5.4.0",

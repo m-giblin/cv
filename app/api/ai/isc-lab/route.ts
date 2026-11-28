@@ -56,7 +56,7 @@ export async function POST(request: Request) {
  if (!model) {
  return NextResponse.json({
  reply:
- "ISC Lab needs Grok (xAI) or OpenAI configured in Admin → Settings. Offline tip: use competitive battlecards for Entra/Okta and position Agentic Fabric as discover-govern-protect.",
+ "ISC Lab needs Grok (xAI), OpenAI, or Anthropic configured in Admin → Settings. Offline tip: use competitive battlecards for Entra/Okta and position Agentic Fabric as discover-govern-protect.",
  source: "template",
  provider: null,
  model: null,

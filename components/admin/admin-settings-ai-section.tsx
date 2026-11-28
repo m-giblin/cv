@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useState } from "react";
-import { AI_MODEL_OPTIONS, DEFAULT_AI_MODELS, formatUsd } from "@/lib/ai/models";
+import { AI_MODEL_OPTIONS, AI_PROVIDER_LABELS, AI_VENDOR_OPTIONS, DEFAULT_AI_MODELS, formatUsd } from "@/lib/ai/models";
 import { TableCard, tdCls, thCls } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -156,15 +156,31 @@ function AiProviderForm() {
           <Field htmlFor={`${id}-vendor`} label="Vendor">
             <SelectInput
               id={`${id}-vendor`}
-              onChange={(event) => setProvider(event.target.value as AiProviderName)}
+              onChange={(event) => {
+                const next = event.target.value as AiProviderName;
+                setProvider(next);
+                setModel((current) => (MODEL_HINTS[next].includes(current) ? current : DEFAULT_AI_MODELS[next]));
+              }}
               value={provider}
             >
-              <option value="xai">xAI (Grok)</option>
-              <option value="openai">OpenAI</option>
+              {AI_VENDOR_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
             </SelectInput>
           </Field>
 
-          <Field className="sm:col-span-2" htmlFor={`${id}-model`} label="Model">
+          <Field
+            className="sm:col-span-2"
+            hint={
+              provider === "anthropic"
+                ? "Haiku is the cheapest and fits roleplay, coaching, and deal prep. Sonnet costs about 20× as much. Opus costs about 40× as much. Roleplay turns use Haiku either way. Spoken pitches stay typed, because Anthropic has no speech-to-text."
+                : undefined
+            }
+            htmlFor={`${id}-model`}
+            label="Model"
+          >
             <TextInput
               id={`${id}-model`}
               list={`${id}-models-${provider}`}
@@ -203,7 +219,7 @@ function AiProviderForm() {
           </button>
           {settings?.hasApiKey ? (
             <span className="text-sm text-ink-2">
-              Using {settings.provider === "openai" ? "OpenAI" : "xAI"} {settings.model}
+              Using {AI_PROVIDER_LABELS[settings.provider]} {settings.model}
               {settings.keyPreview ? `, key ending ${settings.keyPreview.slice(-4)}` : ""}.
             </span>
           ) : (

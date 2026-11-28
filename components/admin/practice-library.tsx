@@ -39,12 +39,11 @@ import {
   type PracticeUsage,
   type SimTemplateRow,
 } from "@/lib/admin/practice-library";
+import { AI_PROVIDER_LABELS } from "@/lib/ai/models";
 import type { AiUsageSummary } from "@/lib/ai/settings-shared";
 import { possessive } from "@/lib/tenant/learner-terms";
 import type { Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
-
-const PROVIDER_LABEL: Record<string, string> = { xai: "xAI", openai: "OpenAI" };
 
 function PillSelect({
   label,
@@ -377,7 +376,7 @@ export function PracticeLibrary({
 
   const aiNote = aiUsage ? (
     <>
-      Practice runs on {PROVIDER_LABEL[aiUsage.provider] ?? aiUsage.provider} {aiUsage.model}.{" "}
+      Practice runs on {AI_PROVIDER_LABELS[aiUsage.provider] ?? aiUsage.provider} {aiUsage.model}.{" "}
       {aiUsage.requests30d.toLocaleString("en-US")} requests in the last 30 days. Provider and keys live in{" "}
       <Link className="link" href="/admin/settings/ai">
         Settings

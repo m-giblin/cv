@@ -25,8 +25,8 @@ In **Vercel → Project → Settings → Environment Variables**, set:
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Production, Preview | Public anon key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Production only | Server-only — Admin user CRUD |
 | `NEXT_PUBLIC_SITE_URL` | Production | e.g. `https://se-enablement.yourdomain.com` |
-| `XAI_API_KEY` or `OPENAI_API_KEY` | Production | Fallback when no admin-managed key is stored |
-| `AI_PROVIDER` | Production | `xai` or `openai` |
+| `XAI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY` | Production | Fallback when no admin-managed key is stored |
+| `AI_PROVIDER` | Production | `xai`, `openai`, or `anthropic` |
 | `PLATFORM_SECRETS_ENCRYPTION_KEY` | Production only | Server-only AES key for admin-managed AI API keys in Supabase. Generate with `openssl rand -base64 32`. Never store in the database. |
 | `FORGE_API_KEY` | Production, Preview | Server-only — UAT bug tracker writes to Forge (project SEENA). Never expose to the browser. |
 | `FORGE_API_BASE_URL` | Production, Preview | Optional; defaults to `https://forge-nu-ochre.vercel.app` |
@@ -39,7 +39,7 @@ Never expose `SUPABASE_SERVICE_ROLE_KEY` or `PLATFORM_SECRETS_ENCRYPTION_KEY` to
 
 When an admin saves a vendor/model/key in **Admin → AI & prompts**, the raw API key is encrypted with **AES-256-GCM** before it is written to `platform_settings.api_key_ciphertext`. Only ciphertext is stored in Postgres. Decryption happens on the server at request time using `PLATFORM_SECRETS_ENCRYPTION_KEY`.
 
-If that env var is missing, saving a new key from the admin UI will fail. Existing env-based keys (`XAI_API_KEY` / `OPENAI_API_KEY`) still work as a fallback.
+If that env var is missing, saving a new key from the admin UI will fail. Existing env-based keys (`XAI_API_KEY`, `OPENAI_API_KEY`, or `ANTHROPIC_API_KEY`) still work as a fallback.
 
 ---
 

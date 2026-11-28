@@ -28,9 +28,12 @@ export async function POST(request: Request) {
   const rateLimited = await enforceAiRateLimit(session.supabase, session.user.id);
   if (rateLimited) return rateLimited;
 
-  const { provider, modelName, transcription } = await resolveAiProviderForUser(session.supabase, session.user.id);
+  const { provider, model, modelName, transcription } = await resolveAiProviderForUser(session.supabase, session.user.id);
   if (!transcription) {
-    return NextResponse.json({ error: "AI isn't configured, so recordings can't be transcribed. Type your pitch instead." }, { status: 503 });
+    const error = model
+      ? "This AI vendor doesn't transcribe audio. Type your pitch instead."
+      : "AI isn't configured, so recordings can't be transcribed. Type your pitch instead.";
+    return NextResponse.json({ error }, { status: 503 });
   }
 
   try {

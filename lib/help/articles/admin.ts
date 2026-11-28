@@ -657,9 +657,9 @@ export const ADMIN_ARTICLES: HelpArticle[] = [
     summary: "Choose the AI vendor and model, store an API key, and watch usage and estimated cost.",
     audience: ["admin"],
     category: "Settings",
-    keywords: ["ai", "provider", "model", "api key", "xai", "grok", "openai", "usage", "cost", "tokens", "rate limit", "demo mode"],
+    keywords: ["ai", "provider", "model", "api key", "xai", "grok", "openai", "anthropic", "claude", "haiku", "usage", "cost", "tokens", "rate limit", "demo mode"],
     overview: [
-      "Vendor is xAI (Grok) or OpenAI. Model suggestions are grok-4.3, grok-4.20-0309-non-reasoning, grok-4.5 and grok-4.7 for xAI, and gpt-4.1-mini, gpt-4o-mini and gpt-4o for OpenAI.",
+      "Vendor is xAI (Grok), OpenAI, or Anthropic. Model suggestions are grok-4.3, grok-4.20-0309-non-reasoning, grok-4.5 and grok-4.7 for xAI, gpt-4.1-mini, gpt-4o-mini and gpt-4o for OpenAI, and claude-haiku-5-5, claude-sonnet-5-5 and claude-opus-5-5 for Anthropic. Haiku is the Anthropic default.",
       "The API key is encrypted at rest (AES-256-GCM). With no key, AI features run in demo mode.",
       "The usage dashboard shows Requests, Tokens and Est. cost over 30 days, the Busiest feature, and a per-feature table. Costs are estimates at list price; your provider's invoice is the source of truth.",
       "Each user is limited to 80 AI requests and 120,000 tokens per day (UTC). This limit is not configurable in Settings.",
