@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { logAuditEvent } from "@/lib/audit/log-admin-action";
 import { hasStoredApiKey } from "@/lib/crypto/api-key-storage";
+import { AI_PROVIDERS } from "@/lib/ai/models";
 import { loadPlatformAiSettings, savePlatformAiSettings, toPublicAiSettings } from "@/lib/ai/settings";
 import { requireAdminSession } from "@/lib/auth/require-admin";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const updateSchema = z.object({
- provider: z.enum(["xai", "openai"]),
+ provider: z.enum(AI_PROVIDERS),
  model: z.string().min(2).max(120),
  apiKey: z.string().optional().nullable(),
 });

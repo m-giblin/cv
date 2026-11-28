@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Encrypts the current env AI key and stores it in platform_settings.
- * Requires PLATFORM_SECRETS_ENCRYPTION_KEY, SUPABASE_SERVICE_ROLE_KEY, and XAI_API_KEY or OPENAI_API_KEY.
+ * Requires PLATFORM_SECRETS_ENCRYPTION_KEY, SUPABASE_SERVICE_ROLE_KEY, and the API key for AI_PROVIDER.
  *
  * Usage: npx tsx scripts/seal-platform-ai-key.ts
  */
@@ -9,6 +9,7 @@ import { createClient } from "@supabase/supabase-js";
 import { existsSync, readFileSync } from "fs";
 import { resolve } from "path";
 import { sealApiKey } from "../lib/crypto/api-key-storage";
+import { DEFAULT_AI_MODELS, parseAiProviderName } from "../lib/ai/models";
 
 function loadEnv() {
   const envPath = resolve(process.cwd(), ".env.local");
@@ -45,15 +46,19 @@ if (!encryptionKey) {
   process.exit(1);
 }
 
-const provider = (process.env.AI_PROVIDER ?? "xai").toLowerCase() === "openai" ? "openai" : "xai";
+const provider = parseAiProviderName(process.env.AI_PROVIDER);
 const apiKey =
   provider === "openai"
     ? process.env.OPENAI_API_KEY?.trim()
-    : process.env.XAI_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim();
+    : provider === "anthropic"
+      ? process.env.ANTHROPIC_API_KEY?.trim()
+      : process.env.XAI_API_KEY?.trim() || process.env.OPENAI_API_KEY?.trim();
 const model =
   provider === "openai"
-    ? process.env.OPENAI_MODEL ?? "gpt-4.1-mini"
-    : process.env.XAI_MODEL ?? "grok-3-mini";
+    ? process.env.OPENAI_MODEL ?? DEFAULT_AI_MODELS.openai
+    : provider === "anthropic"
+      ? process.env.ANTHROPIC_MODEL ?? DEFAULT_AI_MODELS.anthropic
+      : process.env.XAI_MODEL ?? DEFAULT_AI_MODELS.xai;
 
 if (!apiKey) {
   console.error(`No API key found for provider "${provider}".`);
