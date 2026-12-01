@@ -39,9 +39,9 @@ describe("super admins as mentors", () => {
     { id: "sa-other", fullName: "Elsewhere", role: "super_admin" },
   ] as unknown as Profile[];
 
-  it("offers a super admin only when they are on the manager's team", () => {
+  it("offers a workspace's super admins whether or not they are on the manager's team", () => {
     const ids = eligibleMentorsForEnrollment(people, new Set(["sa-team"])).map((person) => person.id);
-    expect(ids).toEqual(["sa-team"]);
+    expect(ids).toEqual(["sa-other", "sa-team"]);
   });
 });
 
