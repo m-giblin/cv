@@ -29,3 +29,10 @@ design_handoff_*/
 .env.local.local-stack
 Security Audit Findings.xlsx
 Smoke Tests 101.md
+
+# Secrets / agent settings (added by security sweep 2026-11-08)
+.env.*
+*.pem
+*.key
+!.env.example
+!.env.*.example
