@@ -18,8 +18,8 @@ export default async function LoginPage({
 
   return (
     <AuthShell
-      description="Use your work email. You'll confirm with your authenticator next."
-      eyebrow="Step 1 of 2 / Sign in"
+      description="Use your work email and password."
+      eyebrow="Sign in"
       title="Welcome back."
     >
       <LoginForm initialError={initialError} />

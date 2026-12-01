@@ -18,8 +18,7 @@ export default async function ChangePasswordPage({ searchParams }: { searchParam
               Back to account
             </Link>
             <p className="mb-5 max-w-xl text-[15px] leading-normal text-ink-2">
-              Confirm your authenticator code, then set a new password. MFA is required even if someone knows your current
-              password.
+              Confirm who you are, then set a new password.
             </p>
           </>
         )}
