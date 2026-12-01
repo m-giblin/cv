@@ -15,6 +15,7 @@ import { ScheduleOneOnOne } from "@/components/manager/schedule-one-on-one";
 import type { UpcomingOneOnOne } from "@/lib/manager/one-on-ones";
 import { MentorNotesForManager } from "@/components/manager/mentor-notes-for-manager";
 import { PersonRecordWorkbench } from "@/components/record/person-record-workbench";
+import { ProgramHistoryPanel } from "@/components/programs/program-history-panel";
 import { SimTrendChart } from "@/components/manager/sim-trend-chart";
 import { Drawer } from "@/components/ui/drawer";
 import { ScoreBar } from "@/components/ui/bars";
@@ -419,6 +420,10 @@ export function ManagerSeDetailPanel({
               />
             ) : null}
             <ManagerCoachingNotes initialNotes={managerNotes} seUserId={profile.id} />
+          </Section>
+
+          <Section title="Programs and history">
+            <ProgramHistoryPanel personId={profile.id} personName={profile.fullName} />
           </Section>
 
           <Section title="Certification gates">

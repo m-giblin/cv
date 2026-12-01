@@ -6,6 +6,7 @@ import { MentorReviewPanel } from "@/components/manager/mentor-review-panel";
 import { MentorCoachingNotesEditor } from "@/components/manager/mentor-coaching-notes-editor";
 import { SharedPracticeSection } from "@/components/mentoring/shared-practice-section";
 import { HiringBriefCard } from "@/components/mentoring/hiring-brief-card";
+import { ProgramHistoryPanel } from "@/components/programs/program-history-panel";
 import { MenteeTrackView } from "@/components/mentoring/mentee-track-view";
 import { MentorCheckinWorkbench } from "@/components/mentoring/mentor-checkin-workbench";
 import { MentorManagerNote } from "@/components/mentoring/mentor-manager-note";
@@ -161,6 +162,7 @@ function MenteeWorkbench({
             );
           })}
         </ul>
+        <ProgramHistoryPanel personId={profile.id} personName={profile.fullName} />
         <SharedPracticeSection assignmentId={plan.id} firstName={firstName} initialRef={initialShared} />
       </div>
     </Drawer>
