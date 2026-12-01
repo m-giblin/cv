@@ -25,17 +25,18 @@ export async function getMfaStatus(
 
   const { data: aal, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
 
-  if (error || !aal) {
-    return { state: "needs_enrollment" };
-  }
-
-  if (aal.currentLevel === "aal2") {
+  if (aal?.currentLevel === "aal2") {
     return { state: "aal2" };
   }
 
-  // Named test accounts may skip MFA while the platform is in testing (see mfa_exemptions).
+  // MFA is off platform-wide (public.mfa_required()), or this is a named test account in
+  // mfa_exemptions. Either way they go straight in.
   if (await isMfaExemptCached(supabase, user.id)) {
     return { state: "aal2" };
+  }
+
+  if (error || !aal) {
+    return { state: "needs_enrollment" };
   }
 
   if (aal.nextLevel === "aal2") {
@@ -57,7 +58,10 @@ async function isMfaExemptCached(supabase: SupabaseClient<Database>, userId: str
   return value;
 }
 
-/** Whether the signed-in person has a current MFA exemption. Any error counts as not exempt. */
+/**
+ * Whether the signed-in person can skip MFA: MFA is off platform-wide, or they have a current
+ * exemption. Any error counts as not exempt.
+ */
 export async function isMfaExempt(supabase: SupabaseClient<Database>): Promise<boolean> {
   const { data, error } = await (supabase as unknown as SupabaseClient).rpc("is_mfa_exempt");
   return !error && data === true;

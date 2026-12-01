@@ -7,7 +7,7 @@ import { NeedAccessLink } from "@/components/auth/need-access-link";
 /**
  * Sign-in, password and MFA layout (design: "SE Enablement - Login.html").
  * Left: full-height artwork with animated wires, the wordmark and the product line.
- * Right: warm paper column with the white card and the MFA footnote.
+ * Right: warm paper column with the white card and an optional footnote.
  */
 export function AuthShell({
   eyebrow,
@@ -15,7 +15,7 @@ export function AuthShell({
   description,
   children,
   backLink,
-  footnote = "MFA required on every sign-in",
+  footnote = null,
 }: {
   eyebrow: string;
   title: string;

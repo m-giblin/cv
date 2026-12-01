@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { useLearnerTerms } from "@/components/tenant/tenant-branding-provider";
+import { ExtendProgramDialog, type ExtendTarget } from "@/components/programs/extend-program-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Drawer } from "@/components/ui/drawer";
 import { StatusPill, type StatusTone } from "@/components/ui/status-pill";
@@ -305,6 +306,7 @@ export function ProgramWorkbench({
               setTab("progress");
               setPersonId(id);
             }}
+            programName={name}
             template={template}
           />
         ) : null}
@@ -578,10 +580,12 @@ function People({
   viewerId,
   onChanged,
   onOpen,
+  programName,
 }: {
   enrollments: EnrollmentSummary[];
   candidates: Profile[];
   mentors: Profile[];
+  programName: string;
   template: DbTemplate | null;
   viewerId?: string;
   onChanged: () => void;
@@ -598,6 +602,7 @@ function People({
   const [mentorId, setMentorId] = useState("");
   const [saving, setSaving] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [extending, setExtending] = useState<ExtendTarget | null>(null);
   const mentorName = (id: string | null) => mentors.find((mentor) => mentor.id === id)?.fullName ?? "None";
 
   async function enroll() {
@@ -647,7 +652,7 @@ function People({
         {enrollments.length === 0 ? (
           <p className="text-sm text-muted">Nobody yet. Pick people on the right to enroll them.</p>
         ) : (
-          <TableCard minWidth={620}>
+          <TableCard minWidth={760}>
             <thead>
               <tr>
                 <th className={thCls} scope="col">
@@ -659,11 +664,14 @@ function People({
                 <th className={thCls} scope="col">
                   Started
                 </th>
+                <th className={thCls} scope="col">
+                  Ends
+                </th>
                 <th className={cn(thCls, "text-right")} scope="col">
                   Progress
                 </th>
                 <th className="sr-only" scope="col">
-                  Remove
+                  Actions
                 </th>
               </tr>
             </thead>
@@ -679,8 +687,27 @@ function People({
                   </td>
                   <td className={cn(tdCls, "text-sm text-ink-2")}>{mentorName(item.plan.mentorId)}</td>
                   <td className={cn(tdCls, "text-sm text-ink-2")}>{shortDate(item.plan.startDate)}</td>
+                  <td className={cn(tdCls, "text-sm text-ink-2")}>{shortDate(item.plan.targetCompletion)}</td>
                   <td className={cn(tdCls, "num text-right font-bold text-ink")}>{item.progress}%</td>
-                  <td className={cn(tdCls, "text-right")}>
+                  <td className={cn(tdCls, "whitespace-nowrap text-right")}>
+                    {item.plan.status !== "completed" ? (
+                      <button
+                        className="mr-2 rounded-full border border-line-strong px-3 py-1 text-sm font-bold text-ink hover:bg-[#FBF9F5]"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          setExtending({
+                            assignmentId: item.plan.id,
+                            personName: item.person?.fullName ?? learner.one,
+                            programName,
+                            currentEnd: item.plan.targetCompletion || null,
+                            startDate: item.plan.startDate,
+                          });
+                        }}
+                        type="button"
+                      >
+                        Extend
+                      </button>
+                    ) : null}
                     <button
                       className="rounded-full border border-danger px-3 py-1 text-sm font-bold text-danger hover:bg-danger-row disabled:opacity-50"
                       disabled={removingId === item.plan.id}
@@ -698,6 +725,7 @@ function People({
             </tbody>
           </TableCard>
         )}
+        <ExtendProgramDialog onClose={() => setExtending(null)} onSaved={onChanged} target={extending} />
       </section>
 
       <section className="flex flex-col gap-4 rounded-[14px] border border-line bg-white p-5">
