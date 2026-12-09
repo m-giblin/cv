@@ -1,3 +1,5 @@
+import { createOpenAI } from "@ai-sdk/openai";
+import { createXai } from "@ai-sdk/xai";
 import { experimental_transcribe as transcribe } from "ai";
 import { NextResponse } from "next/server";
 import { enforceAiRateLimit } from "@/lib/ai/enforce-rate-limit";
@@ -28,7 +30,20 @@ export async function POST(request: Request) {
   const rateLimited = await enforceAiRateLimit(session.supabase, session.user.id);
   if (rateLimited) return rateLimited;
 
-  const { provider, model, modelName, transcription } = await resolveAiProviderForUser(session.supabase, session.user.id);
+  const resolved = await resolveAiProviderForUser(session.supabase, session.user.id);
+  const { model } = resolved;
+  let { provider, modelName, transcription } = resolved;
+  // Anthropic has no speech-to-text. When the tenant runs on it, borrow the platform's xAI or OpenAI key for
+  // transcription only; the AI review itself still runs on the tenant's vendor.
+  if (!transcription && process.env.XAI_API_KEY) {
+    transcription = createXai({ apiKey: process.env.XAI_API_KEY }).transcription();
+    provider = "xai";
+    modelName = "xai-transcribe";
+  } else if (!transcription && process.env.OPENAI_API_KEY) {
+    transcription = createOpenAI({ apiKey: process.env.OPENAI_API_KEY }).transcription("gpt-4o-mini-transcribe");
+    provider = "openai";
+    modelName = "gpt-4o-mini-transcribe";
+  }
   if (!transcription) {
     const error = model
       ? "This AI vendor doesn't transcribe audio. Type your pitch instead."
@@ -41,13 +56,14 @@ export async function POST(request: Request) {
     await logAiUsage(session.supabase, {
       feature: "pitch_transcribe",
       provider,
-      model: `${modelName} (speech-to-text)`,
+      model: modelName.includes("transcribe") ? modelName : `${modelName} (speech-to-text)`,
       userId: session.user.id,
     });
     const text = result.text.trim();
     if (!text) return NextResponse.json({ error: "We couldn't hear any speech. Check your microphone and try again." }, { status: 422 });
     return NextResponse.json({ transcript: text, durationSec: result.durationInSeconds ?? null });
-  } catch {
+  } catch (error) {
+    console.error("[pitch/transcribe]", provider, error instanceof Error ? error.message : error);
     return NextResponse.json({ error: "Transcription didn't work just now. Try again, or type your pitch." }, { status: 502 });
   }
 }

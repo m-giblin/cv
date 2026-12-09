@@ -161,6 +161,10 @@ export function VideoPitchCapture({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
+  /** Video takes also record a small audio-only copy: that is what gets transcribed, so a long video never has to upload. */
+  const audioRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<BlobPart[]>([]);
+  const audioBlobRef = useRef<Blob | null>(null);
   const startedAtRef = useRef(0);
 
   const assignedScenarios = queue.map((slot) => ({
@@ -285,6 +289,7 @@ export function VideoPitchCapture({
       const seconds = (Date.now() - startedAtRef.current) / 1000;
       setElapsed(seconds);
       if (seconds >= scenario.maxDurationSec) {
+        if (audioRecorderRef.current?.state === "recording") audioRecorderRef.current.stop();
         mediaRecorderRef.current?.stop();
         setRecording(false);
         toast.message("Time's up. Your recording stopped at the limit.");
@@ -343,6 +348,14 @@ export function VideoPitchCapture({
       if (recorder.state !== "inactive") recorder.stop();
       mediaRecorderRef.current = null;
     }
+    const audioRecorder = audioRecorderRef.current;
+    if (audioRecorder) {
+      audioRecorder.ondataavailable = null;
+      audioRecorder.onstop = null;
+      if (audioRecorder.state !== "inactive") audioRecorder.stop();
+      audioRecorderRef.current = null;
+    }
+    audioBlobRef.current = null;
     setRecording(false);
     if (blobUrl) URL.revokeObjectURL(blobUrl);
     setBlob(null);
@@ -373,7 +386,9 @@ export function VideoPitchCapture({
     if (!blob) return null;
     setTranscribing(true);
     const form = new FormData();
-    form.append("audio", blob, responseMode === "voice" ? "pitch.webm" : "pitch-video.webm");
+    const audioOnly = audioBlobRef.current;
+    if (audioOnly && audioOnly.size > 0) form.append("audio", audioOnly, "pitch-audio.webm");
+    else form.append("audio", blob, responseMode === "voice" ? "pitch.webm" : "pitch-video.webm");
     const response = await fetch("/api/pitch/transcribe", { method: "POST", body: form }).catch(() => null);
     const body = (await response?.json().catch(() => null)) as { transcript?: string; error?: string } | null;
     setTranscribing(false);
@@ -464,6 +479,19 @@ export function VideoPitchCapture({
       };
 
       mediaRecorderRef.current = recorder;
+      audioBlobRef.current = null;
+      if (wantsVideo && stream.getAudioTracks().length > 0 && MediaRecorder.isTypeSupported("audio/webm")) {
+        const audioRecorder = new MediaRecorder(new MediaStream(stream.getAudioTracks()), { mimeType: "audio/webm" });
+        audioChunksRef.current = [];
+        audioRecorder.ondataavailable = (event) => {
+          if (event.data.size > 0) audioChunksRef.current.push(event.data);
+        };
+        audioRecorder.onstop = () => {
+          audioBlobRef.current = new Blob(audioChunksRef.current, { type: "audio/webm" });
+        };
+        audioRecorderRef.current = audioRecorder;
+        audioRecorder.start();
+      }
       startedAtRef.current = Date.now();
       setElapsed(0);
       recorder.start();
@@ -475,6 +503,7 @@ export function VideoPitchCapture({
   }
 
   function stopRecording() {
+    if (audioRecorderRef.current?.state === "recording") audioRecorderRef.current.stop();
     mediaRecorderRef.current?.stop();
     setRecording(false);
   }
