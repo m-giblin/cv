@@ -1,5 +1,7 @@
 "use client";
 
+import { isStepValidated } from "@/lib/se/ramp-model";
+
 import { useUnsavedChanges } from "@/components/ui/drawer";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -47,9 +49,18 @@ const LABEL_CLS = "text-sm font-bold text-ink";
 const NOTE_CLS = "text-[13px] text-muted";
 const EVIDENCE_CLS = "flex flex-col gap-3 rounded-[14px] border border-line bg-white p-[18px]";
 
-function DoneWhen({ criteria, onCountChange }: { criteria: string[]; onCountChange?: (count: number) => void }) {
+function DoneWhen({
+  criteria,
+  onCountChange,
+  complete = false,
+}: {
+  criteria: string[];
+  onCountChange?: (count: number) => void;
+  /** The step is done: every box shows ticked and can't be changed. */
+  complete?: boolean;
+}) {
   const groupId = useId();
-  const [checked, setChecked] = useState<boolean[]>(() => criteria.map(() => false));
+  const [checked, setChecked] = useState<boolean[]>(() => criteria.map(() => complete));
   const count = checked.filter(Boolean).length;
 
   return (
@@ -74,6 +85,7 @@ function DoneWhen({ criteria, onCountChange }: { criteria: string[]; onCountChan
           >
             <Checkbox
               checked={on}
+              disabled={complete}
               id={id}
               onChange={(event) => {
                 const next = [...checked];
@@ -632,6 +644,30 @@ export function PlanStepActions({
         </div>
         {confirmDialog(DONE_WHEN.mentor_review!.length)}
       </form>
+    );
+  }
+
+  if ((step.type === "knowledge_check" || step.type === "playbook") && isStepValidated(step.status)) {
+    return (
+      <div className="flex flex-col gap-[22px]">
+        <StepIntro>{step.description}</StepIntro>
+        <div className="flex max-w-[680px] flex-col gap-2 rounded-[14px] border border-line bg-white p-5" role="status">
+          <div>
+            <StatusPill tone="success">Done</StatusPill>
+          </div>
+          <p className="text-[15px] text-ink-2">
+            {step.type === "knowledge_check"
+              ? "You passed this check, so the step completed itself. There's nothing to submit."
+              : "You finished this chapter, so the step completed itself. There's nothing to submit."}
+          </p>
+        </div>
+        <DoneWhen complete criteria={DONE_WHEN[step.type]!} />
+        <div>
+          <Link className="btn-secondary" href={planStepHref(step)}>
+            {step.type === "knowledge_check" ? "Retake the check" : "Open the chapter again"}
+          </Link>
+        </div>
+      </div>
     );
   }
 
