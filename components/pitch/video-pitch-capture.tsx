@@ -432,6 +432,7 @@ export function VideoPitchCapture({
           missed?: string[];
           overTime?: boolean;
           source?: "ai" | "rules";
+          aiFailed?: boolean;
           error?: string;
           assignmentCompleted?: FinishedAssignment | null;
         }
@@ -450,7 +451,13 @@ export function VideoPitchCapture({
     setMissed(body.missed ?? []);
     setOverTime(Boolean(body.overTime));
     if (body.assignmentCompleted) setFinishedAssignment(body.assignmentCompleted);
-    if (body.source === "rules") toast.message("AI isn't configured, so you got tips without scores.");
+    if (body.source === "rules") {
+      toast.message(
+        body.aiFailed
+          ? "The AI review didn't run, so you got tips without scores. You can still submit your pitch."
+          : "AI isn't configured, so you got tips without scores.",
+      );
+    }
   }
 
   async function startRecording() {

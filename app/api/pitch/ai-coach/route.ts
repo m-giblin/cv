@@ -143,7 +143,21 @@ export async function POST(request: Request) {
     });
     await logAiUsage(session.supabase, { feature: "pitch_coach", provider, model: modelName, userId: session.user.id, usage: result.usage });
     return NextResponse.json({ source: "ai", kind: "storyline", tips: result.object.tips, scores: pitchScoreRows(result.object.scores) });
-  } catch {
-    return NextResponse.json({ error: "The AI review couldn't run just now. Try again in a moment." }, { status: 502 });
+  } catch (error) {
+    const detail = error as { statusCode?: number; responseBody?: string; message?: string };
+    console.error(
+      "[pitch/ai-coach]",
+      provider,
+      modelName,
+      detail.statusCode ?? "",
+      (detail.responseBody ?? detail.message ?? String(error)).slice(0, 500),
+    );
+    // Don't leave the rep stuck: give rule-based tips (no scores) and say the AI review failed.
+    return NextResponse.json({
+      source: "rules",
+      aiFailed: true,
+      tips: fallbackPitchTips(delivered || input.reflection, input.scenario),
+      scores: [],
+    });
   }
 }

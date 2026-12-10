@@ -175,7 +175,7 @@ function AiProviderForm() {
             className="sm:col-span-2"
             hint={
               provider === "anthropic"
-                ? "Haiku is the cheapest and fits roleplay, coaching, and deal prep. Sonnet costs about 20× as much. Opus costs about 40× as much. Roleplay turns use Haiku either way. Spoken pitches stay typed, because Anthropic has no speech-to-text."
+                ? "Haiku is the cheapest and fits roleplay, coaching, and deal prep. Sonnet costs about 20× as much. Opus costs about 40× as much. Roleplay turns use Haiku either way. Anthropic has no speech-to-text, so spoken pitches are transcribed with the platform's xAI key."
                 : undefined
             }
             htmlFor={`${id}-model`}
