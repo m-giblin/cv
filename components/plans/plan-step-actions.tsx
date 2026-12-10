@@ -154,7 +154,7 @@ function AttachedPitchCard({ pitch }: { pitch: AttachedPitch }) {
           {pitch.responseMode === "text" ? "Typed pitch" : pitch.responseMode === "voice" ? "Voice pitch" : "Video pitch"} attached
         </span>
         <span className="num text-[13px] text-muted">
-          {pitch.score !== null ? `AI score ${pitch.score}` : "Not scored"} · {pitch.words} words
+          {pitch.score !== null ? `AI score ${pitch.score}` : "No AI score"} · {pitch.words} words
         </span>
       </div>
       {pitch.snippet ? <p className="text-[14px] leading-[1.5] text-ink-2">&ldquo;{pitch.snippet}&rdquo;</p> : null}
@@ -320,6 +320,19 @@ export function PlanStepActions({
           approved or if you need to try again.
         </p>
         {attachedPitch ? <AttachedPitchCard pitch={attachedPitch} /> : null}
+        {pitchStep ? (
+          <div className="flex flex-col gap-2 pt-1">
+            <p className="text-sm text-ink-2">
+              Want to send a better take? Record or type a new one in Pitch Studio and submit it. It replaces this one
+              for {reviewer}.
+            </p>
+            <div>
+              <Link className="btn-secondary" href={pitchStudioHref(step)}>
+                Send a new take
+              </Link>
+            </div>
+          </div>
+        ) : null}
       </div>
     );
   }
