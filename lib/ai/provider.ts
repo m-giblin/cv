@@ -57,7 +57,7 @@ const anthropicDropSampling: LanguageModelMiddleware = {
   transformParams: async ({ params }) => ({ ...params, temperature: undefined, topP: undefined, topK: undefined }),
 };
 
-function buildFromCredentials(
+export function buildFromCredentials(
   provider: AiProviderName,
   modelName: string,
   apiKey: string,
