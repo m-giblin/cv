@@ -60,10 +60,22 @@ export async function POST(request: Request) {
       userId: session.user.id,
     });
     const text = result.text.trim();
-    if (!text) return NextResponse.json({ error: "We couldn't hear any speech. Check your microphone and try again." }, { status: 422 });
+    if (!text) {
+      return NextResponse.json(
+        { error: "We couldn't hear any speech. Check your microphone and try again.", noSpeech: true },
+        { status: 422 },
+      );
+    }
     return NextResponse.json({ transcript: text, durationSec: result.durationInSeconds ?? null });
   } catch (error) {
-    console.error("[pitch/transcribe]", provider, error instanceof Error ? error.message : error);
+    console.error("[pitch/transcribe]", provider, file.type, `${file.size} bytes`, error instanceof Error ? error.message : error);
+    // The vendor heard nothing: a muted or wrong microphone, not an outage.
+    if (error instanceof Error && error.name === "AI_NoTranscriptGeneratedError") {
+      return NextResponse.json(
+        { error: "We couldn't hear any speech. Check your microphone and try again.", noSpeech: true },
+        { status: 422 },
+      );
+    }
     return NextResponse.json({ error: "Transcription didn't work just now. Try again, or type your pitch." }, { status: 502 });
   }
 }

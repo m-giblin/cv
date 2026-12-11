@@ -89,6 +89,9 @@ function sessionTitle(scenarioLabel: string, title: string) {
   return own && !scenarioLabel.toLowerCase().includes(own.toLowerCase()) ? `${scenarioLabel}: ${own}` : scenarioLabel;
 }
 
+/** Hosting caps request bodies near 4.5 MB; a bigger video can't be sent for transcription whole. */
+const FULL_TAKE_TRANSCRIBE_MAX_BYTES = 4 * 1024 * 1024;
+
 export function VideoPitchCapture({
   initialScenarioId,
   peerLibrary,
@@ -385,12 +388,20 @@ export function VideoPitchCapture({
     if (transcript) return transcript;
     if (!blob) return null;
     setTranscribing(true);
-    const form = new FormData();
+    const send = async (file: Blob, name: string) => {
+      const form = new FormData();
+      form.append("audio", file, name);
+      const res = await fetch("/api/pitch/transcribe", { method: "POST", body: form }).catch(() => null);
+      return { res, json: (await res?.json().catch(() => null)) as { transcript?: string; error?: string } | null };
+    };
     const audioOnly = audioBlobRef.current;
-    if (audioOnly && audioOnly.size > 0) form.append("audio", audioOnly, "pitch-audio.webm");
-    else form.append("audio", blob, responseMode === "voice" ? "pitch.webm" : "pitch-video.webm");
-    const response = await fetch("/api/pitch/transcribe", { method: "POST", body: form }).catch(() => null);
-    const body = (await response?.json().catch(() => null)) as { transcript?: string; error?: string } | null;
+    const fullName = responseMode === "voice" ? "pitch.webm" : "pitch-video.webm";
+    let { res: response, json: body } =
+      audioOnly && audioOnly.size > 0 ? await send(audioOnly, "pitch-audio.webm") : await send(blob, fullName);
+    // The small audio copy can come out silent on some browsers; the full take carries the same sound.
+    if ((!response?.ok || !body?.transcript) && audioOnly && blob.size <= FULL_TAKE_TRANSCRIBE_MAX_BYTES) {
+      ({ res: response, json: body } = await send(blob, fullName));
+    }
     setTranscribing(false);
     if (!response?.ok || !body?.transcript) {
       toast.error(body?.error ?? "Transcription didn't work just now.");
@@ -403,10 +414,13 @@ export function VideoPitchCapture({
   async function runAiCoach() {
     const spoken = responseMode === "text" ? typedPitch.trim() : await ensureTranscript();
     if (isDrill && (!spoken || wordCount(spoken) < 8)) {
+      if (responseMode !== "text" && blob && !spoken) return;
       toast.error(responseMode === "text" ? "Type your pitch first." : "Record your pitch first.");
       return;
     }
     if (!isDrill && reflection.trim().length < 10 && (!spoken || wordCount(spoken) < 8)) {
+      // A failed transcription already said why; don't cover it with a second message.
+      if (responseMode !== "text" && blob && !spoken) return;
       toast.error("Record or type your pitch, or add a reflection, first.");
       return;
     }
