@@ -14,6 +14,8 @@ import { formatTokenCount, type AiUsageSummary, type PublicAiSettings } from "@/
 
 const MODEL_HINTS: Record<AiProviderName, string[]> = AI_MODEL_OPTIONS;
 
+type TestResult = { ok: boolean; error?: string; latencyMs?: number; model?: string; transcription?: string };
+
 /** Settings › AI: usage over 30 days, the provider form, and the global AI switches (moved here from Content). */
 export function AdminSettingsAiSection({ usage = null }: { usage?: AiUsageSummary | null }) {
   return (
@@ -81,6 +83,8 @@ function AiProviderForm() {
   const [provider, setProvider] = useState<AiProviderName>("xai");
   const [model, setModel] = useState(DEFAULT_AI_MODELS.xai);
   const [apiKey, setApiKey] = useState("");
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState<TestResult | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -102,6 +106,24 @@ function AiProviderForm() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // A result only describes the vendor, model and key it was run with.
+  useEffect(() => {
+    setTestResult(null);
+  }, [provider, model, apiKey]);
+
+  async function handleTest() {
+    setTesting(true);
+    setTestResult(null);
+    const response = await fetch("/api/admin/ai-settings/test", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider, model, apiKey: apiKey.trim() || undefined }),
+    }).catch(() => null);
+    const body = (await response?.json().catch(() => null)) as TestResult | null;
+    setTesting(false);
+    setTestResult(body ?? { ok: false, error: "The test couldn't reach the server. Try again." });
+  }
 
   async function handleSave(event: React.FormEvent) {
     event.preventDefault();
@@ -217,6 +239,9 @@ function AiProviderForm() {
           <button className="btn-primary" disabled={saving} type="submit">
             {saving ? "Saving…" : "Save AI settings"}
           </button>
+          <button className="btn-secondary" disabled={testing || !model.trim()} onClick={() => void handleTest()} type="button">
+            {testing ? "Testing…" : "Test connection"}
+          </button>
           {settings?.hasApiKey ? (
             <span className="text-sm text-ink-2">
               Using {AI_PROVIDER_LABELS[settings.provider]} {settings.model}
@@ -226,6 +251,28 @@ function AiProviderForm() {
             <span className="text-[13px] text-warning">No key configured. AI features run in demo mode.</span>
           )}
         </div>
+        {testResult ? (
+          <div
+            className={cn(
+              "flex flex-col gap-1 rounded-[10px] border p-3 text-sm",
+              testResult.ok ? "border-success bg-white text-ink-2" : "border-danger bg-white text-ink-2",
+            )}
+            role="status"
+          >
+            <StatusPill tone={testResult.ok ? "success" : "danger"}>{testResult.ok ? "Working" : "Failed"}</StatusPill>
+            {testResult.ok ? (
+              <>
+                <p>
+                  {AI_PROVIDER_LABELS[provider]} {testResult.model} answered in {((testResult.latencyMs ?? 0) / 1000).toFixed(1)}s
+                  {apiKey.trim() ? " with the key you typed. Save to use it." : " with the saved key."}
+                </p>
+                {testResult.transcription ? <p className="text-muted">{testResult.transcription}</p> : null}
+              </>
+            ) : (
+              <p className="break-words">{testResult.error}</p>
+            )}
+          </div>
+        ) : null}
       </form>
     </LineCard>
   );
